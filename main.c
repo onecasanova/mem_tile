@@ -61,6 +61,7 @@ int main(void){
     //bool flags, int variables, float variables
     bool isBlinkRand = false;
     bool isWrong = false;
+    bool isVisible = true;
     int count = 0;
     int currentIndex = 0;
     int num_match = 0;
@@ -68,6 +69,7 @@ int main(void){
     int tileNum = GetRandomValue(0,8);
     float timer = 0.0f;
     float displayDuration = 1.0f; 
+    float hideDuration = 0.3f;
     memory[count] = tileNum;
 
 
@@ -113,6 +115,7 @@ int main(void){
             else colorState[i] = 0;
         }
 
+        
 
         if (IsKeyPressed(KEY_SPACE)){
             isBlinkRand = true;
@@ -121,27 +124,45 @@ int main(void){
             count ++;
             matchNum = 0;
             memory[count] = tileNum;
+
+            //speed up over time
+            if (count > 0 && count % 4 == 0){
+                displayDuration = displayDuration*0.75;
+            }
         }
 
         
         if (isBlinkRand){
             colors[memory[currentIndex]] = LIGHTGRAY;
 
-            if (timer >= displayDuration){
-                timer = 0.0f;
-                currentIndex++;
+            if (isVisible){
+                if (timer >= displayDuration){
+                    timer = 0.0f;
+                    // currentIndex++;
+                    isVisible = false;
 
+                    // //reset to all black
+                    // for (int i = 0; i < TILE_COUNT; i++){
+                    //     colors[i] = BLACK;
+                    // }
+                }
+            }
+            else{
                 //reset to all black
                 for (int i = 0; i < TILE_COUNT; i++){
                     colors[i] = BLACK;
                 }
-            }
-
-            //reset index when reach the end
-            if (currentIndex >= count) {
-                currentIndex = 0;
-                matchState[memory[currentIndex]] = 1;
-                isBlinkRand = false;
+                if (timer >= hideDuration){
+                    timer = 0.0f;
+                    isVisible = true;
+                    currentIndex ++;
+                    //reset index when reach the end
+                    if (currentIndex >= count) {
+                        currentIndex = 0;
+                        matchState[memory[currentIndex]] = 1;
+                        isBlinkRand = false;
+                    }
+                }
             }
         }
 
