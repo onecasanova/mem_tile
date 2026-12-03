@@ -14,6 +14,9 @@
 #define MAX_MEMORY 1000 //maximum array size for memory of tiles
 
 
+void reset(){
+    //reset variables and game when hitting the wrong square, out of order
+}
 
 
 //------------------------------------------------------------------------------------
@@ -55,21 +58,24 @@ int main(void){
         colorsRecs[i].height = recSize;
     }
 
-    //bool flags
+    //bool flags, int variables, float variables
     bool isBlinkRand = false;
     bool isWrong = false;
-    bool isNext = false;
-    bool pauseFlag = false;
     int count = 0;
+    int currentIndex = 0;
     int num_match = 0;
+    int matchNum = 0;
     int tileNum = GetRandomValue(0,8);
+    float timer = 0.0f;
+    float displayDuration = 1.0f; 
     memory[count] = tileNum;
 
 
     float timeStart = GetTime(); //initial time
     float pauseTime;
     int colorState[TILE_COUNT] = { 0 };           // Color state: 0-DEFAULT, 1-MOUSE_HOVER
-
+    int matchState[TILE_COUNT] = { 0 };
+    
     Vector2 mousePoint = { 0.0f, 0.0f };
 
     SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
@@ -80,16 +86,27 @@ int main(void){
     {
         // Update
         //----------------------------------------------------------------------------------
+        timer += GetFrameTime();
         mousePoint = GetMousePosition();
         bool leftButtonDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 
         for (int i = 0; i < TILE_COUNT; i++){
             if (CheckCollisionPointRec(mousePoint, colorsRecs[i])){
-                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                    if (colorState[memory[count-1]]){
-                        num_match++;
+                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && count != 0){
+                    if (matchState[memory[matchNum]]){
+                        matchNum ++;
+                        matchState[memory[matchNum]] = 1;
+                        matchState[memory[matchNum-1]] = 0;
+                        if (matchNum >= count){
+                            num_match ++;
+                        }
                     }
-                    else isWrong = true;
+                    else{
+                        //wrong, reset
+                        //reset()
+                        isWrong = true;
+                        matchNum = i;
+                    }
                 }
                 colorState[i] = 1;
             }
@@ -99,34 +116,47 @@ int main(void){
 
         if (IsKeyPressed(KEY_SPACE)){
             isBlinkRand = true;
-        }
-
-        if (isBlinkRand) {
-            timeStart = GetTime(); //initial time
-            count ++;
+            timer = 0.0f;
             tileNum = GetRandomValue(0,8); //random tile from 1-9 (0-8)
+            count ++;
+            matchNum = 0;
             memory[count] = tileNum;
-
-            colors[memory[count-1]] = LIGHTGRAY;
-            isBlinkRand = false;
         }
 
-        //reset to all black after some time
-        if ((GetTime() - timeStart) > blinkTime){
-            for (int i = 0; i < TILE_COUNT; i++){
-                colors[i] = BLACK;
+        
+        if (isBlinkRand){
+            colors[memory[currentIndex]] = LIGHTGRAY;
+
+            if (timer >= displayDuration){
+                timer = 0.0f;
+                currentIndex++;
+
+                //reset to all black
+                for (int i = 0; i < TILE_COUNT; i++){
+                    colors[i] = BLACK;
+                }
             }
-            pauseTime = GetTime();
-            pauseFlag = true;
-        }
 
-        if (pauseFlag && (GetTime() - pauseTime) > 2*blinkTime){
-            pauseTime = timeStart;
-            if ((GetTime() - pauseTime) > 0.8f){
-                isBlinkRand = true;
-                pauseFlag = false;
+            //reset index when reach the end
+            if (currentIndex >= count) {
+                currentIndex = 0;
+                matchState[memory[currentIndex]] = 1;
+                isBlinkRand = false;
             }
         }
+
+        if (isWrong){
+            colors[matchNum] = RED;
+            if (timer >= displayDuration){
+                timer = 0.0f;
+                //reset to all black
+                for (int i = 0; i < TILE_COUNT; i++){
+                    colors[i] = BLACK;
+                }
+                isWrong = false;
+            }
+        }
+
 
 
         // Draw
@@ -137,6 +167,7 @@ int main(void){
 
             DrawText("Memory Tile", screenWidth*(0.35), screenHeight*(0.04), 20, BLACK);
             DrawText(TextFormat("Match count: %d", num_match), screenWidth*(0.4), screenHeight*(0.1), 10, BLACK);
+            DrawText(TextFormat("Match state: %d", memory[matchNum]), screenWidth*(0.6), screenHeight*(0.1), 10, BLACK);
 
             for (int i = 0; i < TILE_COUNT; i++){    // Draw all rectangles 
                 DrawRectangleRec(colorsRecs[i], colors[i]);
