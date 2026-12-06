@@ -69,6 +69,7 @@ int main(void){
     int tileNum = GetRandomValue(0,8);
     float timer = 0.0f;
     float displayDuration = 1.0f; 
+    float displayDurationWrong = 0.72f; 
     float hideDuration = 0.3f;
     memory[count] = tileNum;
 
@@ -94,11 +95,11 @@ int main(void){
 
         for (int i = 0; i < TILE_COUNT; i++){
             if (CheckCollisionPointRec(mousePoint, colorsRecs[i])){
+                colorState[i] = 1;
                 if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && count != 0){
-                    if (matchState[memory[matchNum]]){
+                    //if we get a match
+                    if (memory[matchNum] == i){
                         matchNum ++;
-                        matchState[memory[matchNum]] = 1;
-                        matchState[memory[matchNum-1]] = 0;
                         if (matchNum >= count){
                             num_match ++;
                         }
@@ -106,11 +107,12 @@ int main(void){
                     else{
                         //wrong, reset
                         //reset()
-                        isWrong = true;
                         matchNum = i;
+                        timer = 0.0f;
+                        isWrong = true;
                     }
                 }
-                colorState[i] = 1;
+                
             }
             else colorState[i] = 0;
         }
@@ -140,11 +142,6 @@ int main(void){
                     timer = 0.0f;
                     // currentIndex++;
                     isVisible = false;
-
-                    // //reset to all black
-                    // for (int i = 0; i < TILE_COUNT; i++){
-                    //     colors[i] = BLACK;
-                    // }
                 }
             }
             else{
@@ -167,13 +164,16 @@ int main(void){
         }
 
         if (isWrong){
+            colorState[matchNum] = 0;
             colors[matchNum] = RED;
-            if (timer >= displayDuration){
+
+            if (timer >= displayDurationWrong){
                 timer = 0.0f;
                 //reset to all black
                 for (int i = 0; i < TILE_COUNT; i++){
                     colors[i] = BLACK;
                 }
+                matchNum = 0;
                 isWrong = false;
             }
         }
